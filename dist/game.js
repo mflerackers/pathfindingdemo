@@ -3615,7 +3615,7 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
             color: this.color
           });
           origin = hit.point.add(hit.normal.scale(1e-3));
-          direction = direction.sub(hit.normal.scale(2 * direction.dot(hit.normal)));
+          direction = direction.reflect(hit.normal);
           traceDepth++;
         }
         popTransform();
@@ -3721,8 +3721,32 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
       levelHeight() {
         return numColumns * opt.tileHeight;
       },
-      updateSpatialMap() {
-        spatialMap.splice(0, Infinity);
+      update() {
+        for (child of this.children) {
+          const tilePosX = Math.floor(child.pos.x / opt.tileWidth);
+          const tilePosY = Math.floor(child.pos.y / opt.tileHeight);
+          if (child.tilePos.x != tilePosX || child.tilePos.y != tilePosY) {
+            const oldIndex = child.tilePosX + child.tilePosY * numRows;
+            child.tilePos.x = tilePosX;
+            child.tilePos.y = tilePosY;
+            const newIndex = child.tilePosX + child.tilePosY * numRows;
+            if (spatialMap[oldIndex]) {
+              const index2 = spatialMap[oldIndex].indexOf(child);
+              if (index2 >= 0) {
+                spatialMap[oldIndex].splice(index2, -1);
+              }
+            }
+            if (spatialMap[newIndex]) {
+              spatialMap[newIndex].push(child);
+            } else {
+              spatialMap[newIndex] = [child];
+            }
+          }
+        }
+        index = child.tilePos.x + child.tilePos.y * numRows;
+      },
+      createSpatialMap() {
+        spatialMap.length = 0;
         for (child of this.children) {
           index = child.tilePos.x + child.tilePos.y * numRows;
           if (spatialMap[index]) {
@@ -3730,9 +3754,7 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
           } else {
             spatialMap[index] = [child];
           }
-          console.log(child);
         }
-        console.log(spatialMap);
       },
       getAt(tilePos) {
         index = tilePos.x + tilePos.y * numRows;
@@ -3747,7 +3769,7 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
         level2.spawn(key, vec2(j, i));
       });
     });
-    level2.updateSpatialMap();
+    level2.createSpatialMap();
     return level2;
   }
   __name(addLevel, "addLevel");
@@ -3767,8 +3789,7 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
         rect(64, 64),
         body({ isStatic: true }),
         area(),
-        "wall",
-        opacity(0.5)
+        "wall"
       ],
       "o": () => [
         sprite("bean"),
@@ -3796,7 +3817,6 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
           halfWidth: 16
         }),
         color(WHITE),
-        opacity(0.5),
         "sensor"
       ],
       "D": () => [
@@ -3810,7 +3830,6 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
           halfHeight: 16
         }),
         color(WHITE),
-        opacity(0.5),
         "sensor"
       ]
     }
@@ -3852,6 +3871,9 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
   };
   Vec2.prototype.toAngle = function() {
     return Math.atan2(this.y, this.x);
+  };
+  Vec2.prototype.reflect = function(normal) {
+    return this.sub(normal.scale(2 * this.dot(normal)));
   };
   function rayCastCircle(center, radius, origin, direction) {
     const a = direction.dot(direction);
@@ -4045,6 +4067,15 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
     const res = rayCast(bean.pos.sub(100, 100).scale(1 / 64).add(0.5, 0.5), vec2(0, -1), hitPos, hitNormal);
     console.log(res, hitPos, hitNormal);
   }
+  function circleCircleIntersection(c1, r1, c2, r2) {
+    const v = c2.sub(c1);
+    const d = v.len();
+    const a = Math.sqrt(r1 * r1 - r2 * r2 + d * d) / (2 * d);
+    const h = Math.sqrt(r1 * r1 - a * a);
+    const p2 = c1.add(v.scale(a / d));
+    return [p2.add(-v.y * h / d, v.x * h / d), p2.add(v.y * h / d, -v.x * h / d)];
+  }
+  __name(circleCircleIntersection, "circleCircleIntersection");
   add([
     z(-1),
     {
@@ -4060,9 +4091,9 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
         __name(pushTile, "pushTile");
         function pushAngle(w, h) {
           const angle = vec2(w, h).sub(origin).toAngle();
-          angles.push(angle - 1e-4);
+          angles.push(angle - 1e-3);
           angles.push(angle);
-          angles.push(angle + 1e-4);
+          angles.push(angle + 1e-3);
         }
         __name(pushAngle, "pushAngle");
         for (let h = 0; h < map.length; h++) {
@@ -4076,17 +4107,14 @@ vec4 frag(vec3 pos, vec2 uv, vec4 color, sampler2D tex) {
                   const area3 = object.area;
                   switch (area3.shape) {
                     case "circle": {
-                      const p2 = object.pos.add(area3.offset).scale(1 / 64);
-                      const ray = p2.sub(origin).normal().unit();
-                      const p1 = p2.sub(ray.scale(area3.halfWidth / 64));
-                      const p22 = p2.add(ray.scale(area3.halfWidth / 64));
+                      const c1 = object.pos.add(area3.offset).scale(1 / 64);
+                      const r1 = area3.halfWidth / 64;
+                      const c2 = origin;
+                      const d = c2.sub(c1).len();
+                      const r2 = Math.sqrt(d * d - r1 * r1);
+                      const [p1, p2] = circleCircleIntersection(c1, r1, c2, r2);
                       pushAngle(p1.x, p1.y);
-                      pushAngle(p22.x, p22.y);
-                      drawLine({
-                        p1: p1.scale(64),
-                        p2: p22.scale(64),
-                        color: WHITE
-                      });
+                      pushAngle(p2.x, p2.y);
                     }
                     case "rect": {
                       const p2 = object.pos.add(area3.offset).scale(1 / 64);

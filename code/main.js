@@ -66,7 +66,7 @@ function laser() {
                 // Offset the point slightly, otherwise it might be too close to the surface
                 origin = hit.point.add(hit.normal.scale(0.001));
                 // Reflect vector
-                direction = direction.sub(hit.normal.scale(2 * direction.dot(hit.normal)));
+                direction = direction.reflect(hit.normal);
                 traceDepth++;
             }
             popTransform();
@@ -210,8 +210,34 @@ function addLevel(map, opt) {
             return numColumns * opt.tileHeight
         },
 
-        updateSpatialMap() {
-            spatialMap.splice(0, Infinity);
+        update() {
+            for (child of this.children) {
+                const tilePosX = Math.floor(child.pos.x / opt.tileWidth);
+                const tilePosY = Math.floor(child.pos.y / opt.tileHeight);
+                if (child.tilePos.x != tilePosX || child.tilePos.y != tilePosY) {
+                    const oldIndex = child.tilePosX + child.tilePosY * numRows;
+                    child.tilePos.x = tilePosX;
+                    child.tilePos.y = tilePosY;
+                    const newIndex = child.tilePosX + child.tilePosY * numRows;
+                    if (spatialMap[oldIndex]) {
+                        const index = spatialMap[oldIndex].indexOf(child);
+                        if (index >= 0) {
+                            spatialMap[oldIndex].splice(index, -1);
+                        }
+                    }
+                    if (spatialMap[newIndex]) {
+                        spatialMap[newIndex].push(child);
+                    }
+                    else {
+                        spatialMap[newIndex] = [child];
+                    }
+                }
+            }
+            index = child.tilePos.x + child.tilePos.y * numRows;
+        },
+
+        createSpatialMap() {
+            spatialMap.length = 0;
 
             for (child of this.children) {
                 index = child.tilePos.x + child.tilePos.y * numRows;
@@ -221,10 +247,7 @@ function addLevel(map, opt) {
                 else {
                     spatialMap[index] = [child];
                 }
-                console.log(child)
             }
-
-            console.log(spatialMap)
         },
 
         getAt(tilePos) {
@@ -246,7 +269,7 @@ function addLevel(map, opt) {
         })
     })
 
-    level.updateSpatialMap();
+    level.createSpatialMap();
 
     return level
 }
@@ -268,7 +291,7 @@ const level = addLevel(map, {
             body({ isStatic: true }),
             area(),
             "wall",
-            opacity(0.5),
+            //opacity(0.5),
         ],
         "o": () => [
             sprite("bean"),
@@ -296,7 +319,7 @@ const level = addLevel(map, {
                 halfWidth: 16
             }),
             color(WHITE),
-            opacity(0.5),
+            //opacity(0.5),
             "sensor"
         ],
         "D": () => [
@@ -311,7 +334,7 @@ const level = addLevel(map, {
                 halfHeight: 16
             }),
             color(WHITE),
-            opacity(0.5),
+            //opacity(0.5),
             "sensor"
         ]
     }
@@ -362,34 +385,38 @@ Vec2.prototype.toAngle = function() {
     return Math.atan2(this.y, this.x);
 }
 
+Vec2.prototype.reflect = function(normal) {
+    return this.sub(normal.scale(2 * this.dot(normal)));
+}
+
 function rayCastCircle(center, radius, origin, direction) {
     const a = direction.dot(direction);
-	const centerToOrigin = origin.sub(center);
-	const b = 2 * direction.dot(centerToOrigin);
-	const c = centerToOrigin.dot(centerToOrigin) - radius * radius;
-	const det = b * b - 4 * a * c;
+    const centerToOrigin = origin.sub(center);
+    const b = 2 * direction.dot(centerToOrigin);
+    const c = centerToOrigin.dot(centerToOrigin) - radius * radius;
+    const det = b * b - 4 * a * c;
 
     let t = Number.POSITIVE_INFINITY;
 
-	if ((a <= Number.EPSILON) || (det < 0)) {
-		return null;
-	}
-	else if (det == 0) {
-		let t1 = -b / (2 * a);
-		if (t1 >= 0) {
+    if ((a <= Number.EPSILON) || (det < 0)) {
+        return null;
+    }
+    else if (det == 0) {
+        let t1 = -b / (2 * a);
+        if (t1 >= 0) {
             t = t1;
         }
-	}
-	else {
-		let t1 = (-b + Math.sqrt(det)) / (2 * a);
-		let t2 = (-b - Math.sqrt(det)) / (2 * a);
-		if (t1 >= 0) {
-			t = Math.min(t, t1);
-		}
-		if (t2 >= 0) {
-			t = Math.min(t, t2);
-		}
-	}
+    }
+    else {
+        let t1 = (-b + Math.sqrt(det)) / (2 * a);
+        let t2 = (-b - Math.sqrt(det)) / (2 * a);
+        if (t1 >= 0) {
+            t = Math.min(t, t1);
+        }
+        if (t2 >= 0) {
+            t = Math.min(t, t2);
+        }
+    }
 
     if (t === Number.POSITIVE_INFINITY) {
         return null;
@@ -403,29 +430,29 @@ function rayCastCircle(center, radius, origin, direction) {
     };
 }
 
-function rayCastEdge(origin, direction, a, b) { 
-	const r = direction;
-	const s = b.sub(a);
+function rayCastEdge(origin, direction, a, b) {
+    const r = direction;
+    const s = b.sub(a);
 
-	const det = r.cross(s);
+    const det = r.cross(s);
 
-	if (det === 0) {
-		// Co-linear
-		return null;
-	}
+    if (det === 0) {
+        // Co-linear
+        return null;
+    }
 
-	const dir = a.sub(origin);
+    const dir = a.sub(origin);
 
-	const t1 = dir.cross(s) / det;
-	if (0 > t1) {
-		// Behind ray
-		return null;
-	}
+    const t1 = dir.cross(s) / det;
+    if (0 > t1) {
+        // Behind ray
+        return null;
+    }
 
-	const t2 = dir.cross(r) / det;
-	if (0 > t2 || t2 > 1) {
-		// Outside edge
-		return null;
+    const t2 = dir.cross(r) / det;
+    if (0 > t2 || t2 > 1) {
+        // Outside edge
+        return null;
     }
 
     return t1;
@@ -463,9 +490,9 @@ function rayCastPolygon(points, origin, direction) {
 function rayCastRect(center, halfWidth, halfHeight, origin, direction) {
     return rayCastPolygon([
         center.add(-halfWidth, -halfHeight),
-        center.add( halfWidth, -halfHeight),
-        center.add( halfWidth,  halfHeight),
-        center.add(-halfWidth,  halfHeight)
+        center.add(halfWidth, -halfHeight),
+        center.add(halfWidth, halfHeight),
+        center.add(-halfWidth, halfHeight)
     ], origin, direction);
 }
 
@@ -505,7 +532,7 @@ function rayCast(origin, direction, maxDistance = 64) {
             return {
                 point: pos.add(dir.scale(t)),
                 normal: vec2(steppedIndex === 0 ? -step.x : 0,
-                             steppedIndex === 1 ? -step.y : 0),
+                    steppedIndex === 1 ? -step.y : 0),
                 distance: dir.len() * t,
                 object: level,
                 gridPos
@@ -571,6 +598,15 @@ console.log(bean.pos.scale(1 / 64).add(0.5, 0.5))
     console.log(res, hitPos, hitNormal);
 }
 
+function circleCircleIntersection(c1, r1, c2, r2) {
+    const v = c2.sub(c1);
+    const d = v.len();
+    const a = Math.sqrt(r1 * r1 - r2 * r2 + d * d) / (2 * d);
+    const h = Math.sqrt(r1 * r1 - a * a);
+    const p = c1.add(v.scale(a / d));
+    return [p.add(-v.y * h / d, v.x * h / d), p.add(v.y * h / d, -v.x * h / d)];
+}
+
 add([
     z(-1),
     {
@@ -587,9 +623,9 @@ add([
 
             function pushAngle(w, h) {
                 const angle = vec2(w, h).sub(origin).toAngle();
-                angles.push(angle - 0.0001);
+                angles.push(angle - 0.001);
                 angles.push(angle);
-                angles.push(angle + 0.0001);
+                angles.push(angle + 0.001);
             }
 
             for (let h = 0; h < map.length; h++) {
@@ -604,30 +640,53 @@ add([
                                 const area = object.area;
                                 switch (area.shape) {
                                     case "circle":
-                                    {
-                                        const p = object.pos.add(area.offset).scale(1 / 64);
-                                        const ray = p.sub(origin).normal().unit();
-                                        const p1 = p.sub(ray.scale(area.halfWidth / 64));
-                                        const p2 = p.add(ray.scale(area.halfWidth / 64));
-                                        pushAngle(p1.x, p1.y);
-                                        pushAngle(p2.x, p2.y);
-                                        drawLine({
-                                            p1: p1.scale(64),
-                                            p2: p2.scale(64),
-                                            color: WHITE,
-                                        })
-                                    }
+                                        {
+                                            const c1 = object.pos.add(area.offset).scale(1 / 64);
+                                            const r1 = area.halfWidth / 64;
+                                            //const ray = c1.sub(origin).normal().unit();
+                                            //const p1 = c1.sub(ray.scale(area.halfWidth / 64));
+                                            //const p2 = c1.add(ray.scale(area.halfWidth / 64));
+                                            const c2 = origin;
+                                            const d = c2.sub(c1).len();
+                                            const r2 = Math.sqrt(d * d - r1 * r1);
+                                            const [p1, p2] = circleCircleIntersection(c1, r1, c2, r2);
+                                            pushAngle(p1.x, p1.y);
+                                            pushAngle(p2.x, p2.y);
+                                            /*drawLine({
+                                                p1: p1.scale(64),
+                                                p2: p2.scale(64),
+                                                color: WHITE,
+                                            })
+                                            drawCircle({
+                                                pos: c1.scale(64),
+                                                radius: r1 * 64,
+                                                outline: {
+                                                    color: CYAN,
+                                                    width: 1,
+                                                },
+                                                fill: false
+                                            });
+                                            drawCircle({
+                                                pos: c2.scale(64),
+                                                radius: r2 * 64,
+                                                outline: {
+                                                    color: CYAN,
+                                                    width: 1,
+                                                },
+                                                fill: false
+                                            });*/
+                                        }
                                     case "rect":
-                                    {
-                                        const p = object.pos.add(area.offset).scale(1 / 64);
-                                        const hw = area.halfWidth / 64;
-                                        const hh = area.halfHeight / 64;
-                                        pushAngle(p.x - hw, p.y - hh);
-                                        pushAngle(p.x + hw, p.y - hh);
-                                        pushAngle(p.x + hw, p.y + hh);
-                                        pushAngle(p.x - hw, p.y + hh);
-                                        break;
-                                    }
+                                        {
+                                            const p = object.pos.add(area.offset).scale(1 / 64);
+                                            const hw = area.halfWidth / 64;
+                                            const hh = area.halfHeight / 64;
+                                            pushAngle(p.x - hw, p.y - hh);
+                                            pushAngle(p.x + hw, p.y - hh);
+                                            pushAngle(p.x + hw, p.y + hh);
+                                            pushAngle(p.x - hw, p.y + hh);
+                                            break;
+                                        }
                                 }
                             }
                         });

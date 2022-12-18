@@ -1,0 +1,156 @@
+{ "frames": [
+   {
+    "filename": "Happy_Sheep 0.aseprite",
+    "frame": { "x": 0, "y": 0, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 1.aseprite",
+    "frame": { "x": 54, "y": 0, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 2.aseprite",
+    "frame": { "x": 54, "y": 0, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 3.aseprite",
+    "frame": { "x": 54, "y": 0, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 4.aseprite",
+    "frame": { "x": 108, "y": 0, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 5.aseprite",
+    "frame": { "x": 162, "y": 0, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 6.aseprite",
+    "frame": { "x": 162, "y": 0, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 7.aseprite",
+    "frame": { "x": 0, "y": 51, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 8.aseprite",
+    "frame": { "x": 54, "y": 51, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 9.aseprite",
+    "frame": { "x": 54, "y": 0, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 10.aseprite",
+    "frame": { "x": 108, "y": 51, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 11.aseprite",
+    "frame": { "x": 162, "y": 51, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 12.aseprite",
+    "frame": { "x": 0, "y": 102, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 13.aseprite",
+    "frame": { "x": 54, "y": 102, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   },
+   {
+    "filename": "Happy_Sheep 14.aseprite",
+    "frame": { "x": 108, "y": 102, "w": 54, "h": 51 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 38, "y": 35, "w": 54, "h": 51 },
+    "sourceSize": { "w": 128, "h": 128 },
+    "duration": 100
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.2.35-arm64",
+  "image": "Happy_Sheep.png",
+  "format": "RGBA8888",
+  "size": { "w": 216, "h": 153 },
+  "scale": "1",
+  "frameTags": [
+   { "name": "Original", "from": 0, "to": 0, "direction": "forward" },
+   { "name": "Idle", "from": 1, "to": 8, "direction": "forward" },
+   { "name": "Bouncing", "from": 9, "to": 14, "direction": "forward" }
+  ],
+  "layers": [
+   { "name": "Shadow", "opacity": 255, "blendMode": "normal" },
+   { "name": "Body", "opacity": 255, "blendMode": "normal" },
+   { "name": "Head", "opacity": 255, "blendMode": "normal" }
+  ]
+ }
+}

@@ -1,0 +1,94 @@
+{ "frames": [
+   {
+    "filename": "Tree 0.aseprite",
+    "frame": { "x": 0, "y": 0, "w": 115, "h": 174 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 4, "w": 115, "h": 174 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Tree 1.aseprite",
+    "frame": { "x": 115, "y": 0, "w": 115, "h": 174 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 4, "w": 115, "h": 174 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Tree 2.aseprite",
+    "frame": { "x": 230, "y": 0, "w": 115, "h": 174 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 4, "w": 115, "h": 174 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Tree 3.aseprite",
+    "frame": { "x": 0, "y": 174, "w": 115, "h": 174 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 4, "w": 115, "h": 174 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Tree 4.aseprite",
+    "frame": { "x": 115, "y": 174, "w": 115, "h": 174 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 4, "w": 115, "h": 174 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Tree 5.aseprite",
+    "frame": { "x": 230, "y": 174, "w": 115, "h": 174 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 4, "w": 115, "h": 174 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Tree 6.aseprite",
+    "frame": { "x": 0, "y": 348, "w": 115, "h": 174 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 4, "w": 115, "h": 174 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Tree 7.aseprite",
+    "frame": { "x": 115, "y": 348, "w": 115, "h": 174 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 4, "w": 115, "h": 174 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.2.35-arm64",
+  "image": "Tree.png",
+  "format": "RGBA8888",
+  "size": { "w": 345, "h": 522 },
+  "scale": "1",
+  "frameTags": [
+   { "name": "Original", "from": 0, "to": 0, "direction": "forward" },
+   { "name": "Idle", "from": 1, "to": 4, "direction": "forward" },
+   { "name": "Hit", "from": 5, "to": 6, "direction": "forward" },
+   { "name": "Chopped", "from": 7, "to": 7, "direction": "forward" }
+  ],
+  "layers": [
+   { "name": "Shadow", "opacity": 255, "blendMode": "normal" },
+   { "name": "Base", "opacity": 255, "blendMode": "normal" },
+   { "name": "Top", "opacity": 255, "blendMode": "normal" }
+  ]
+ }
+}

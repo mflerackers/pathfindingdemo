@@ -1,0 +1,358 @@
+{ "frames": [
+   {
+    "filename": "Pawn_Blue 0.aseprite",
+    "frame": { "x": 0, "y": 0, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 1.aseprite",
+    "frame": { "x": 126, "y": 0, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 2.aseprite",
+    "frame": { "x": 252, "y": 0, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 3.aseprite",
+    "frame": { "x": 378, "y": 0, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 4.aseprite",
+    "frame": { "x": 504, "y": 0, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 5.aseprite",
+    "frame": { "x": 630, "y": 0, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 6.aseprite",
+    "frame": { "x": 0, "y": 85, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 7.aseprite",
+    "frame": { "x": 126, "y": 85, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 8.aseprite",
+    "frame": { "x": 252, "y": 85, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 9.aseprite",
+    "frame": { "x": 378, "y": 85, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 10.aseprite",
+    "frame": { "x": 504, "y": 85, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 11.aseprite",
+    "frame": { "x": 630, "y": 85, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 12.aseprite",
+    "frame": { "x": 0, "y": 170, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 13.aseprite",
+    "frame": { "x": 126, "y": 170, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 14.aseprite",
+    "frame": { "x": 252, "y": 170, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 15.aseprite",
+    "frame": { "x": 252, "y": 170, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 16.aseprite",
+    "frame": { "x": 378, "y": 170, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 17.aseprite",
+    "frame": { "x": 504, "y": 170, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 18.aseprite",
+    "frame": { "x": 630, "y": 170, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 19.aseprite",
+    "frame": { "x": 0, "y": 255, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 20.aseprite",
+    "frame": { "x": 126, "y": 255, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 21.aseprite",
+    "frame": { "x": 126, "y": 255, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 22.aseprite",
+    "frame": { "x": 252, "y": 255, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 23.aseprite",
+    "frame": { "x": 378, "y": 255, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 24.aseprite",
+    "frame": { "x": 504, "y": 255, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 25.aseprite",
+    "frame": { "x": 630, "y": 255, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 26.aseprite",
+    "frame": { "x": 0, "y": 340, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 27.aseprite",
+    "frame": { "x": 126, "y": 340, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 28.aseprite",
+    "frame": { "x": 252, "y": 340, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 29.aseprite",
+    "frame": { "x": 378, "y": 340, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 30.aseprite",
+    "frame": { "x": 504, "y": 340, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 31.aseprite",
+    "frame": { "x": 630, "y": 340, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 32.aseprite",
+    "frame": { "x": 0, "y": 425, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 33.aseprite",
+    "frame": { "x": 126, "y": 425, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 34.aseprite",
+    "frame": { "x": 252, "y": 425, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 35.aseprite",
+    "frame": { "x": 378, "y": 425, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   },
+   {
+    "filename": "Pawn_Blue 36.aseprite",
+    "frame": { "x": 504, "y": 425, "w": 126, "h": 85 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 37, "y": 51, "w": 126, "h": 85 },
+    "sourceSize": { "w": 192, "h": 192 },
+    "duration": 100
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.2.35-arm64",
+  "image": "Pawn_Blue.png",
+  "format": "RGBA8888",
+  "size": { "w": 756, "h": 510 },
+  "scale": "1",
+  "frameTags": [
+   { "name": "Original", "from": 0, "to": 0, "direction": "forward" },
+   { "name": "Idle", "from": 1, "to": 6, "direction": "forward" },
+   { "name": "Run", "from": 7, "to": 12, "direction": "forward" },
+   { "name": "Build", "from": 13, "to": 18, "direction": "forward" },
+   { "name": "Chop", "from": 19, "to": 24, "direction": "forward" },
+   { "name": "Carry", "from": 25, "to": 36, "direction": "forward" }
+  ],
+  "layers": [
+   { "name": "Shadow", "opacity": 255, "blendMode": "normal" },
+   { "name": "Body", "opacity": 255, "blendMode": "normal" },
+   { "name": "Head", "opacity": 255, "blendMode": "normal" },
+   { "name": "Arms", "opacity": 255, "blendMode": "normal" }
+  ]
+ }
+}

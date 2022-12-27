@@ -3680,13 +3680,13 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     return {
       id: "obstacle",
       require: ["tile"],
-      setObstacle(isObstacle2) {
+      set isObstacle(isObstacle2) {
         if (_isObstacle !== isObstacle2) {
           _isObstacle = isObstacle2;
           this.getLevel().invalidateNavigationMap();
         }
       },
-      isObstacle() {
+      get isObstacle() {
         return _isObstacle;
       }
     };
@@ -3739,7 +3739,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         _connectivityMap = null;
       },
       onNavigationMapChanged(cb) {
-        this.on("navigation_map_changed", cb);
+        return this.on("navigation_map_changed", cb);
       },
       getTilePath(from, to, diagonals) {
         var _a;
@@ -3895,8 +3895,8 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             let cost2 = 0;
             for (let j = 0; j < len; j++) {
               const object = objects[j];
-              if (object.isObstacle) {
-                if (object.isObstacle()) {
+              if (object.isObstacle !== void 0) {
+                if (object.isObstacle) {
                   cost2 = Infinity;
                   break;
                 }
@@ -3965,6 +3965,32 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     };
   }
   __name(pathfinding, "pathfinding");
+  function pathfindingstub() {
+    return {
+      id: "pathfindingstub",
+      invalidateNavigationMap() {
+        this.unuse("pathfindingstub");
+        this.use(pathfinding());
+        return this.invalidateNavigationMap();
+      },
+      onNavigationMapChanged(cb) {
+        this.unuse("pathfindingstub");
+        this.use(pathfinding());
+        return this.onNavigationMapChanged(cb);
+      },
+      getTilePath(from, to, diagonals) {
+        this.unuse("pathfindingstub");
+        this.use(pathfinding());
+        return this.getTilePath(from, to, diagonals);
+      },
+      getPath(from, to, diagonals) {
+        this.unuse("pathfindingstub");
+        this.use(pathfinding());
+        return this.getPath(from, to, diagonals);
+      }
+    };
+  }
+  __name(pathfindingstub, "pathfindingstub");
   function addLevel(map2, opt) {
     var _a;
     if (!opt.tileWidth || !opt.tileHeight) {
@@ -4023,7 +4049,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         if (spatialMap) {
           this._insertIntoSpatialMap(object);
           this.trigger("spatial_map_changed");
-          if (object.isObstacle || object.cost) {
+          if (object.isObstacle !== void 0 || object.cost) {
             this.trigger("navigation_map_invalid");
           }
         }
@@ -4090,7 +4116,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
           const tilePos = this.pos2Tile(child.pos);
           if (child.tilePos.x != tilePos.x || child.tilePos.y != tilePos.y) {
             spatialMapChanged = true;
-            navigationMapChanged = navigationMapChanged || (child.isObstacle || child.cost);
+            navigationMapChanged = navigationMapChanged || (child.isObstacle !== void 0 || child.cost);
             this._removeFromSpatialMap(child);
             child.tilePos.x = tilePos.x;
             child.tilePos.y = tilePos.y;
@@ -4125,9 +4151,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
       }
     };
     level2.use(levelComp);
-    if (opt.usePathfinding) {
-      level2.use(pathfinding());
-    }
+    level2.use(pathfindingstub());
     map2.forEach((row, i) => {
       const keys = row.split("");
       numColumns = Math.max(keys.length, numColumns);
@@ -4144,7 +4168,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     let _index = null;
     let _speed = speed || 1;
     let _diagonals = diagonals;
-    let changedEventCleanup = null;
+    let _changedEventCleanup = null;
     return {
       id: "agent",
       require: ["pos", "tile"],
@@ -4174,8 +4198,8 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         _path = this.getLevel().getPath(this.pos, target, _diagonals);
         _index = _path ? 0 : null;
         if (_path) {
-          if (!changedEventCleanup) {
-            changedEventCleanup = this.getLevel().onNavigationMapChanged(() => {
+          if (!_changedEventCleanup) {
+            _changedEventCleanup = this.getLevel().onNavigationMapChanged(() => {
               if (_path && _index !== null) {
                 console.log("recalculating path");
                 _path = this.getLevel().getPath(this.pos, target, _diagonals);
@@ -4186,6 +4210,9 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
                   this.trigger("navigation-ended", this);
                 }
               }
+            });
+            this.onDestroy(() => {
+              _changedEventCleanup.cancel();
             });
           }
           this.trigger("navigation-started", this);
@@ -4215,16 +4242,16 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         }
       },
       onNavigationStarted(cb) {
-        this.on("navigation-started", cb);
+        return this.on("navigation-started", cb);
       },
       onNavigationNext(cb) {
-        this.on("navigation-next", cb);
+        return this.on("navigation-next", cb);
       },
       onNavigationEnded(cb) {
-        this.on("navigation-ended", cb);
+        return this.on("navigation-ended", cb);
       },
       onTargetReached(cb) {
-        this.on("target-reached", cb);
+        return this.on("target-reached", cb);
       },
       inspect() {
         return {

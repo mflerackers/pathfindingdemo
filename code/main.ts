@@ -1,4 +1,4 @@
-import kaboom, { GameObj } from "kaboom"
+import kaboom, { EventController, GameObj } from "kaboom"
 import { BinaryHeap } from "./binary_heap"
 
 // initialize context
@@ -56,13 +56,13 @@ function obstacle(isObstacle: boolean = true) {
     return {
         id: "obstacle",
         require: ["tile"],
-        setObstacle(isObstacle: boolean) {
+        set isObstacle(isObstacle: boolean) {
             if (_isObstacle !== isObstacle) {
                 _isObstacle = isObstacle;
                 this.getLevel().invalidateNavigationMap();
             }
         },
-        isObstacle() {
+        get isObstacle() {
             return _isObstacle;
         }
     }
@@ -142,8 +142,8 @@ function pathfinding() {
             _connectivityMap = null;
         },
 
-        onNavigationMapChanged(cb: () => void) {
-            this.on("navigation_map_changed", cb);
+        onNavigationMapChanged(cb: () => void): EventController {
+            return this.on("navigation_map_changed", cb);
         },
 
         getTilePath(from: Vec2, to: Vec2, diagonals: boolean) {
@@ -342,8 +342,8 @@ function pathfinding() {
                     let cost = 0;
                     for (let j = 0; j < len; j++) {
                         const object = objects[j];
-                        if (object.isObstacle) {
-                            if (object.isObstacle()) {
+                        if (object.isObstacle !== undefined) {
+                            if (object.isObstacle) {
                                 cost = Infinity;
                                 break;
                             }
@@ -414,6 +414,35 @@ function pathfinding() {
                 traverse(i, index);
                 index++;
             }
+        }
+    }
+}
+
+function pathfindingstub() {
+    return {
+        id: "pathfindingstub",
+        invalidateNavigationMap() {
+            this.unuse("pathfindingstub")
+            this.use(pathfinding())
+            return this.invalidateNavigationMap()
+        },
+
+        onNavigationMapChanged(cb: () => void): EventController {
+            this.unuse("pathfindingstub")
+            this.use(pathfinding())
+            return this.onNavigationMapChanged(cb);
+        },
+
+        getTilePath(from: Vec2, to: Vec2, diagonals: boolean) {
+            this.unuse("pathfindingstub")
+            this.use(pathfinding())
+            return this.getTilePath(from, to, diagonals)
+        },
+
+        getPath(from: Vec2, to: Vec2, diagonals: boolean) {
+            this.unuse("pathfindingstub")
+            this.use(pathfinding())
+            return this.getPath(from, to, diagonals)
         }
     }
 }
@@ -492,7 +521,7 @@ function addLevel(map: string[], opt: LevelOpt): GameObj<PosComp | LevelComp> {
             if (spatialMap) {
                 this._insertIntoSpatialMap(object);
                 this.trigger("spatial_map_changed");
-                if (object.isObstacle || object.cost) {
+                if (object.isObstacle !== undefined || object.cost) {
                     this.trigger("navigation_map_invalid");
                 }
             }
@@ -580,7 +609,7 @@ function addLevel(map: string[], opt: LevelOpt): GameObj<PosComp | LevelComp> {
                 const tilePos = this.pos2Tile(child.pos);
                 if (child.tilePos.x != tilePos.x || child.tilePos.y != tilePos.y) {
                     spatialMapChanged = true
-                    navigationMapChanged = navigationMapChanged || (child.isObstacle || child.cost);
+                    navigationMapChanged = navigationMapChanged || (child.isObstacle !== undefined || child.cost);
                     this._removeFromSpatialMap(child);
                     child.tilePos.x = tilePos.x;
                     child.tilePos.y = tilePos.y;
@@ -615,13 +644,15 @@ function addLevel(map: string[], opt: LevelOpt): GameObj<PosComp | LevelComp> {
                     spatialMap[hash].splice(index, 1);
                 }
             }
-        }
+        },
+
     }
 
     level.use(levelComp)
-    if (opt.usePathfinding) {
+    level.use(pathfindingstub())
+    /*if (opt.usePathfinding) {
         level.use(pathfinding())
-    }
+    }*/
 
     map.forEach((row, i) => {
 
@@ -643,7 +674,7 @@ function agent({ speed = 64, diagonals = true }: { speed?: number, diagonals?: b
     let _index: number | null = null;
     let _speed = speed || 1;
     let _diagonals = diagonals;
-    let changedEventCleanup: () => void | null = null;
+    let _changedEventCleanup: EventController | null = null;
     return {
         id: "agent",
         require: ["pos", "tile"],
@@ -674,8 +705,8 @@ function agent({ speed = 64, diagonals = true }: { speed?: number, diagonals?: b
             _path = this.getLevel().getPath(this.pos, target, _diagonals);
             _index = _path ? 0 : null;
             if (_path) {
-                if (!changedEventCleanup) {
-                    changedEventCleanup = this.getLevel().onNavigationMapChanged(() => {
+                if (!_changedEventCleanup) {
+                    _changedEventCleanup = this.getLevel().onNavigationMapChanged(() => {
                         if (_path && _index !== null) {
                             console.log("recalculating path");
                             _path = this.getLevel().getPath(this.pos, target, _diagonals);
@@ -688,6 +719,7 @@ function agent({ speed = 64, diagonals = true }: { speed?: number, diagonals?: b
                             }
                         }
                     });
+                    this.onDestroy(() => { _changedEventCleanup.cancel() });
                 }
                 this.trigger("navigation-started", this);
                 this.trigger("navigation-next", this, _path[_index]);
@@ -719,16 +751,16 @@ function agent({ speed = 64, diagonals = true }: { speed?: number, diagonals?: b
             }
         },
         onNavigationStarted(cb) {
-            this.on("navigation-started", cb);
+            return this.on("navigation-started", cb);
         },
         onNavigationNext(cb) {
-            this.on("navigation-next", cb);
+            return this.on("navigation-next", cb);
         },
         onNavigationEnded(cb) {
-            this.on("navigation-ended", cb);
+            return this.on("navigation-ended", cb);
         },
         onTargetReached(cb) {
-            this.on("target-reached", cb);
+            return this.on("target-reached", cb);
         },
         inspect() {
             return {
@@ -1037,6 +1069,7 @@ pawn.onNavigationNext((pawn, waypoint) => {
 pawn.onNavigationEnded(pawn => {
     pawn.play("Idle");
     path = null;
+    //pawn.destroy();
 });
 
 onMousePress("left", () => {
@@ -1436,3 +1469,4 @@ castleButton.onClick(() => {
     hud.get("build-button").forEach(button => button.color = rgb(180, 180, 180));
     castleButton.color = WHITE;
 });
+

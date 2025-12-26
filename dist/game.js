@@ -3645,7 +3645,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
   // code/main.ts
   Ro();
   loadSprite("bean", "sprites/bean.png");
-  function tile(level2, p) {
+  function tile(level, p) {
     return {
       id: "tile",
       tilePos: p.clone(),
@@ -3653,12 +3653,12 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         const p2 = vec2(...args);
         this.tilePos = p2.clone();
         this.pos = vec2(
-          this.tilePos.x * level2.tileWidth(),
-          this.tilePos.y * level2.tileHeight()
+          this.tilePos.x * level.tileWidth(),
+          this.tilePos.y * level.tileHeight()
         );
       },
       getLevel() {
-        return level2;
+        return level;
       },
       moveLeft() {
         this.setTilePos(this.tilePos.add(vec2(-1, 0)));
@@ -3681,12 +3681,14 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
       id: "obstacle",
       require: ["tile"],
       set isObstacle(isObstacle2) {
+        console.log("changed obstacle");
         if (_isObstacle !== isObstacle2) {
           _isObstacle = isObstacle2;
           this.getLevel().invalidateNavigationMap();
         }
       },
       get isObstacle() {
+        console.log("got obstacle");
         return _isObstacle;
       }
     };
@@ -3800,23 +3802,23 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             }
           }
         }
-        const path2 = [];
+        const path = [];
         let node = goal;
         const p = this._hash2Tile(node);
-        path2.push(p);
+        path.push(p);
         while (node !== start) {
           node = cameFrom.get(node);
           const p2 = this._hash2Tile(node);
-          path2.push(p2);
+          path.push(p2);
         }
-        return path2.reverse();
+        return path.reverse();
       },
       getPath(from, to, diagonals) {
         const tw = this.tileWidth();
         const th = this.tileHeight();
-        const path2 = this.getTilePath(this.pos2Tile(from), this.pos2Tile(to), diagonals);
-        if (path2) {
-          return [from, ...path2.slice(1, -1).map((tilePos) => tilePos.scale(tw, th).add(tw / 2, th / 2)), to];
+        const path = this.getTilePath(this.pos2Tile(from), this.pos2Tile(to), diagonals);
+        if (path) {
+          return [from, ...path.slice(1, -1).map((tilePos) => tilePos.scale(tw, th).add(tw / 2, th / 2)), to];
         } else {
           return null;
         }
@@ -3996,7 +3998,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     if (!opt.tileWidth || !opt.tileHeight) {
       throw new Error("Must provide tileWidth and tileHeight.");
     }
-    const level2 = add([
+    const level = add([
       pos((_a = opt.pos) != null ? _a : vec2(0))
     ]);
     const numRows = map2.length;
@@ -4045,7 +4047,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         }
         comps.push(pos(posComp));
         comps.push(tile(this, p));
-        const object = level2.add(comps);
+        const object = level.add(comps);
         if (spatialMap) {
           this._insertIntoSpatialMap(object);
           this.trigger("spatial_map_changed");
@@ -4150,16 +4152,16 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         }
       }
     };
-    level2.use(levelComp);
-    level2.use(pathfindingstub());
+    level.use(levelComp);
+    level.use(pathfindingstub());
     map2.forEach((row, i) => {
       const keys = row.split("");
       numColumns = Math.max(keys.length, numColumns);
       keys.forEach((key, j) => {
-        level2.spawn(key, vec2(j, i));
+        level.spawn(key, vec2(j, i));
       });
     });
-    return level2;
+    return level;
   }
   __name(addLevel, "addLevel");
   function agent({ speed = 64, diagonals = true } = {}) {
@@ -4169,6 +4171,76 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     let _speed = speed || 1;
     let _diagonals = diagonals;
     let _changedEventCleanup = null;
+    function reflectPoint(point, focus) {
+      return point.add(focus.sub(point).scale(2));
+    }
+    __name(reflectPoint, "reflectPoint");
+    function seek(target) {
+      return (agent2) => {
+        return target.pos.sub(agent2.pos).unit();
+      };
+    }
+    __name(seek, "seek");
+    function flee(target) {
+      return (agent2) => {
+        return agent2.pos.sub(target.pos).unit();
+      };
+    }
+    __name(flee, "flee");
+    function cohereWith(targets, distance, angle) {
+      return (agent2) => {
+        let pos2 = vec2();
+        let count = 0;
+        for (const target of targets) {
+          if (target === agent2) {
+            continue;
+          }
+          if (target.pos.sdist(agent2.pos) < distance * distance) {
+            pos2 = pos2.add(target.pos);
+            count++;
+          }
+        }
+        return count ? pos2.scale(1 / count).sub(agent2.pos).unit() : pos2;
+      };
+    }
+    __name(cohereWith, "cohereWith");
+    function separateFrom(targets, distance, angle) {
+      return (agent2) => {
+        let pos2 = vec2();
+        let count = 0;
+        for (const target of targets) {
+          if (target === agent2) {
+            continue;
+          }
+          if (target.pos.sdist(agent2.pos) < distance * distance) {
+            pos2 = pos2.add(target.pos);
+            count++;
+          }
+        }
+        return count ? agent2.pos.sub(pos2.scale(1 / count)).unit() : pos2;
+      };
+    }
+    __name(separateFrom, "separateFrom");
+    function alignWith(targets, distance, angle) {
+      return (agent2) => {
+        let dir = vec2();
+        let count = 0;
+        for (const target of targets) {
+          if (target === agent2) {
+            continue;
+          }
+          if (target.pos.sdist(agent2.pos) < distance * distance) {
+            dir = dir.add(target.vel);
+            count++;
+          }
+        }
+        return count ? dir.unit() : dir;
+      };
+    }
+    __name(alignWith, "alignWith");
+    const _rules = [];
+    let _moving = 0;
+    let _dir = vec2();
     return {
       id: "agent",
       require: ["pos", "tile"],
@@ -4196,6 +4268,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
       setTarget(target) {
         _target = target;
         _path = this.getLevel().getPath(this.pos, target, _diagonals);
+        const started = _index === null;
         _index = _path ? 0 : null;
         if (_path) {
           if (!_changedEventCleanup) {
@@ -4215,14 +4288,34 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
               _changedEventCleanup.cancel();
             });
           }
-          this.trigger("navigation-started", this);
+          if (started) {
+            this.trigger("navigation-started", this);
+          }
           this.trigger("navigation-next", this, _path[_index]);
         } else {
           this.trigger("navigation-ended", this);
         }
       },
-      setSpeed(speed2) {
+      seekAgent(target) {
+        _rules.push(seek(target));
+      },
+      fleeAgent(target) {
+        _rules.push(flee(target));
+      },
+      cohereWithAgents(targets, distance, angle) {
+        _rules.push(cohereWith(targets, distance, angle));
+      },
+      separateFromAgents(targets, distance, angle) {
+        _rules.push(separateFrom(targets, distance, angle));
+      },
+      alignWithAgents(targets, distance, angle) {
+        _rules.push(alignWith(targets, distance, angle));
+      },
+      set speed(speed2) {
         _speed = speed2;
+      },
+      get dir() {
+        return _dir;
       },
       update() {
         if (_path && _index !== null) {
@@ -4239,6 +4332,16 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             }
           }
           this.moveTo(_path[_index], _speed);
+        } else if (_rules.length) {
+          let dir = vec2();
+          for (const rule of _rules) {
+            const v = rule(this);
+            dir = dir.add(v);
+          }
+          if (dir.x !== 0 || dir.y !== 0) {
+            _dir = dir;
+            this.setTarget(this.pos.add(dir.scale(_speed)));
+          }
         }
       },
       onNavigationStarted(cb) {
@@ -4273,649 +4376,642 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     "~~|####i~~~~",
     "~~l=====xxxb"
   ];
-  loadSprite(
-    "ground",
-    "sprites/Tilemap_Flat.png",
-    {
-      sliceX: 10,
-      sliceY: 4
-    }
-  );
-  loadSprite(
-    "elevation",
-    "sprites/Tilemap_Elevation.png",
-    {
-      sliceX: 4,
-      sliceY: 8
-    }
-  );
-  loadSprite(
-    "bridge",
-    "sprites/Bridge_All.png",
-    {
-      sliceX: 3,
-      sliceY: 4
-    }
-  );
-  loadSprite("water", "sprites/Water.png");
-  loadAseprite("pawn_blue", "sprites/Pawn_Blue.png", "Pawn_Blue.json");
-  loadAseprite("tree", "sprites/Tree.png", "Tree.json");
-  loadAseprite("sheep", "sprites/Happy_Sheep.png", "Happy_Sheep.json");
-  loadSprite("shrub", "sprites/09.png");
-  loadSprite("house_blue", "sprites/House_Blue.png");
-  loadSprite("tower_blue", "sprites/Tower_Blue.png");
-  loadSprite("castle_blue", "sprites/Castle_Blue.png");
-  add([
-    rect(width(), height()),
-    z(-2),
-    color(70, 171, 169)
-  ]);
-  function zsync() {
-    return {
-      id: "zsync",
-      require: ["pos", "z"],
-      add() {
-        this.z = this.pos.y;
+  onLoad(() => {
+    loadSprite(
+      "ground",
+      "sprites/Tilemap_Flat.png",
+      {
+        sliceX: 10,
+        sliceY: 4
       }
-    };
-  }
-  __name(zsync, "zsync");
-  function autozsync() {
-    return {
-      id: "autozsync",
-      require: ["pos", "z"],
-      update() {
-        this.z = this.pos.y;
+    );
+    loadSprite(
+      "elevation",
+      "sprites/Tilemap_Elevation.png",
+      {
+        sliceX: 4,
+        sliceY: 8
       }
-    };
-  }
-  __name(autozsync, "autozsync");
-  var level = addLevel(map, {
-    tileWidth: 64,
-    tileHeight: 64,
-    pos: vec2(0, 0),
-    usePathfinding: true,
-    tiles: {
-      "~": () => [
-        "water",
-        obstacle()
-      ],
-      "/": () => [
-        sprite("ground", { frame: 0 }),
-        "grass"
-      ],
-      "*": () => [
-        sprite("ground", { frame: 0 }),
-        "grass",
-        edges(8 /* Bottom */)
-      ],
-      "-": () => [
-        sprite("ground", { frame: 1 }),
-        "grass"
-      ],
-      "+": () => [
-        sprite("ground", { frame: 1 }),
-        "grass",
-        edges(12 /* RightBottom */)
-      ],
-      ">": () => [
-        sprite("ground", { frame: 2 }),
-        "grass"
-      ],
-      "|": () => [
-        sprite("ground", { frame: 10 }),
-        "grass"
-      ],
-      "!": () => [
-        sprite("ground", { frame: 10 }),
-        "grass",
-        edges(10 /* Vertical */)
-      ],
-      "#": () => [
-        sprite("ground", { frame: 11 }),
-        "grass"
-      ],
-      "n": () => [
-        sprite("ground", { frame: 11 }),
-        "grass",
-        edges(14 /* RightVertical */)
-      ],
-      "i": () => [
-        sprite("ground", { frame: 12 }),
-        "grass"
-      ],
-      "l": () => [
-        sprite("ground", { frame: 20 }),
-        "grass"
-      ],
-      "=": () => [
-        sprite("ground", { frame: 21 }),
-        "grass"
-      ],
-      "j": () => [
-        sprite("ground", { frame: 22 }),
-        "grass"
-      ],
-      "x": () => [
-        sprite("ground", { frame: 31 }),
-        "grass"
-      ],
-      "b": () => [
-        sprite("ground", { frame: 32 }),
-        "grass"
-      ],
-      "e": () => [
-        sprite("elevation", { frame: 0 }),
-        "rock",
-        edges(12 /* RightBottom */)
-      ],
-      "p": () => [
-        sprite("elevation", { frame: 1 }),
-        "rock",
-        edges(13 /* HorizontalBottom */)
-      ],
-      "w": () => [
-        sprite("elevation", { frame: 2 }),
-        "rock",
-        edges(9 /* LeftBottom */)
-      ],
-      "a": () => [
-        sprite("elevation", { frame: 4 }),
-        "rock"
-      ],
-      "s": () => [
-        sprite("elevation", { frame: 5 }),
-        "rock"
-      ],
-      "d": () => [
-        sprite("elevation", { frame: 6 }),
-        "rock"
-      ],
-      "y": () => [
-        sprite("elevation", { frame: 8 }),
-        "rock",
-        edges(6 /* RightTop */)
-      ],
-      "u": () => [
-        sprite("elevation", { frame: 9 }),
-        "rock"
-      ],
-      "f": () => [
-        sprite("elevation", { frame: 10 }),
-        "rock",
-        edges(3 /* LeftTop */)
-      ],
-      "g": () => [
-        sprite("elevation", { frame: 12 }),
-        "rock",
-        obstacle()
-      ],
-      "h": () => [
-        sprite("elevation", { frame: 13 }),
-        "rock",
-        obstacle()
-      ],
-      "k": () => [
-        sprite("elevation", { frame: 14 }),
-        "rock",
-        obstacle()
-      ],
-      "^": () => [
-        sprite("elevation", { frame: 31 }),
-        "rock"
-      ],
-      "o": () => [
-        pos(32, 32),
-        sprite("pawn_blue", { anim: "Idle" }),
-        anchor(vec2(0, 0.75)),
-        z(1),
-        agent({ speed: 64, diagonals: true }),
-        autozsync(),
-        "pawn"
-      ],
-      "@": () => [
-        pos(0, 0),
-        sprite("sheep", { anim: "Idle" }),
-        anchor(vec2(0, 0.75)),
-        z(1),
-        autozsync(),
-        "pawn"
-      ],
-      "S": () => [
-        pos(32, 48),
-        sprite("shrub"),
-        anchor(vec2(0, 0.5)),
-        z(1),
-        "shrub",
-        zsync(),
-        cost(10)
-      ],
-      "T": () => [
-        pos(32, 32),
-        sprite("tree", { anim: "Idle" }),
-        anchor("bot"),
-        z(1),
-        "tree",
-        zsync(),
-        cost(10)
-      ],
-      "B": () => [
-        sprite("bridge", { frame: 0 }),
-        z(1),
-        "bridge",
-        zsync()
-      ],
-      "H": () => [
-        sprite("house_blue", { frame: 0 }),
-        anchor(vec2(-1, 0.15)),
-        z(1),
-        "house",
-        zsync(),
-        obstacle()
-      ],
-      "W": () => [
-        sprite("tower_blue", { frame: 0 }),
-        anchor(vec2(-1, 0.25)),
-        z(1),
-        "tower",
-        zsync(),
-        obstacle()
-      ],
-      "C": () => [
-        sprite("castle_blue", { frame: 0 }),
-        anchor(vec2(-1, 0.35)),
-        z(1),
-        "castle",
-        zsync(),
-        obstacle()
-      ],
-      "O": () => [
-        obstacle()
-      ]
-    }
-  });
-  var path;
-  var pawn = level.spawn("o", vec2(1, 1));
-  var sheep = level.spawn("@", vec2(5, 3));
-  level.spawn("S", vec2(4, 2));
-  level.spawn("S", vec2(5, 2));
-  level.spawn("S", vec2(6, 2));
-  level.spawn("S", vec2(6, 3));
-  level.spawn("S", vec2(6, 4));
-  level.spawn("S", vec2(5, 4));
-  level.spawn("S", vec2(4, 4));
-  level.spawn("S", vec2(4, 3));
-  level.spawn("T", vec2(10, 3));
-  level.spawn("T", vec2(11, 4));
-  level.spawn("T", vec2(3, 5));
-  pawn.onNavigationStarted((pawn2) => {
-    pawn2.play("Run");
-    path = pawn2.getPath();
-    console.log("onNavigationStarted", path);
-  });
-  pawn.onNavigationNext((pawn2, waypoint) => {
-    pawn2.flipX = waypoint.x < pawn2.pos.x;
-    path = pawn2.getPath();
-    console.log("onNavigationNext", path);
-  });
-  pawn.onNavigationEnded((pawn2) => {
-    pawn2.play("Idle");
-    path = null;
-  });
-  onMousePress("left", () => {
-    const pos2 = mousePos();
-    pawn.setTarget(pos2);
-  });
-  var buildAction = 0 /* Bridge */;
-  var buildAnchor = null;
-  var buildTarget = null;
-  onMousePress("right", () => {
-    const pos2 = mousePos();
-    buildAnchor = level.pos2Tile(pos2);
-  });
-  onMouseMove(() => {
-    if (buildAnchor) {
-      const pos2 = mousePos();
-      buildTarget = level.pos2Tile(pos2);
-    }
-  });
-  onMouseRelease("right", () => {
-    if (buildTarget) {
-      place(buildAction, buildAnchor, buildTarget);
-    }
-    buildAnchor = null;
-    buildTarget = null;
-  });
-  onDraw(() => {
-    if (path) {
-      drawLines({
-        pts: path,
-        width: 4,
-        pos: vec2(0, 0),
-        color: rgb(0, 0, 255)
-      });
-    }
-    if (buildAnchor) {
-      drawPlacement(buildAction, buildAnchor, buildTarget || buildAnchor);
-    }
-  });
-  function canPlaceBridge(anchorTile, length, offset) {
-    if (length < 2) {
-      return false;
-    }
-    for (let i = 1; i < length; i++) {
-      const tilePos = anchorTile.add(offset.scale(i));
-      const objects = level.getAt(tilePos);
-      if (objects.length > 1 || objects.length > 0 && !objects[0].is("water")) {
-        return false;
+    );
+    loadSprite(
+      "bridge",
+      "sprites/Bridge_All.png",
+      {
+        sliceX: 3,
+        sliceY: 4
       }
-    }
-    return true;
-  }
-  __name(canPlaceBridge, "canPlaceBridge");
-  function getBridgeBuildInfo(anchorTile, targetTile) {
-    const w2 = Math.abs(targetTile.x - anchorTile.x);
-    const h = Math.abs(targetTile.y - anchorTile.y);
-    let length, offset, frames;
-    if (w2 >= h) {
-      anchorTile = anchorTile.x < targetTile.x ? anchorTile : targetTile;
-      length = w2;
-      offset = vec2(1, 0);
-      frames = [0, 1, 2];
-    } else {
-      anchorTile = anchorTile.y < targetTile.y ? anchorTile : targetTile;
-      length = h;
-      offset = vec2(0, 1);
-      frames = [3, 6, 9];
-    }
-    return {
-      anchorTile,
-      length,
-      offset,
-      frames
-    };
-  }
-  __name(getBridgeBuildInfo, "getBridgeBuildInfo");
-  function drawBridgePlacement(anchorTile1, targetTile) {
-    const {
-      anchorTile,
-      length,
-      offset,
-      frames
-    } = getBridgeBuildInfo(anchorTile1, targetTile);
-    let color2 = canPlaceBridge(anchorTile, length, offset) ? WHITE : RED;
-    drawSprite({
-      sprite: "bridge",
-      pos: level.tile2Pos(anchorTile),
-      frame: frames[0],
-      color: color2,
-      opacity: 0.5
-    });
-    for (let i = 1; i < length; i++) {
-      drawSprite({
-        sprite: "bridge",
-        pos: level.tile2Pos(anchorTile.add(offset.scale(i))),
-        frame: frames[1],
-        color: color2,
-        opacity: 0.5
-      });
-    }
-    if (length > 0) {
-      drawSprite({
-        sprite: "bridge",
-        pos: level.tile2Pos(anchorTile.add(offset.scale(length))),
-        frame: frames[2],
-        color: color2,
-        opacity: 0.5
-      });
-    }
-  }
-  __name(drawBridgePlacement, "drawBridgePlacement");
-  function placeBridge(anchorTile1, targetTile) {
-    const {
-      anchorTile,
-      length,
-      offset,
-      frames
-    } = getBridgeBuildInfo(anchorTile1, targetTile);
-    if (!canPlaceBridge(anchorTile, length, offset)) {
-      return;
-    }
-    let bridge = level.spawn("B", anchorTile);
-    bridge.frame = frames[0];
-    for (let i = 1; i < length; i++) {
-      const tilePos = anchorTile.add(offset.scale(i));
-      level.getAt(tilePos).forEach((object) => {
-        if (object.setObstacle) {
-          object.setObstacle(false);
+    );
+    loadSprite("water", "sprites/Water.png");
+    loadAseprite("pawn_blue", "sprites/Pawn_Blue.png", "Pawn_Blue.json");
+    loadAseprite("tree", "sprites/Tree.png", "Tree.json");
+    loadAseprite("sheep", "sprites/Happy_Sheep.png", "Happy_Sheep.json");
+    loadSprite("shrub", "sprites/09.png");
+    loadSprite("house_blue", "sprites/House_Blue.png");
+    loadSprite("tower_blue", "sprites/Tower_Blue.png");
+    loadSprite("castle_blue", "sprites/Castle_Blue.png");
+    go("main");
+  });
+  scene("main", () => {
+    add([
+      rect(width(), height()),
+      z(-2),
+      color(70, 171, 169)
+    ]);
+    function zsync() {
+      return {
+        id: "zsync",
+        require: ["pos", "z"],
+        add() {
+          this.z = this.pos.y;
         }
+      };
+    }
+    __name(zsync, "zsync");
+    function autozsync() {
+      return {
+        id: "autozsync",
+        require: ["pos", "z"],
+        update() {
+          this.z = this.pos.y;
+        }
+      };
+    }
+    __name(autozsync, "autozsync");
+    const level = addLevel(map, {
+      tileWidth: 64,
+      tileHeight: 64,
+      pos: vec2(0, 0),
+      usePathfinding: true,
+      tiles: {
+        "~": () => [
+          "water",
+          obstacle()
+        ],
+        "/": () => [
+          sprite("ground", { frame: 0 }),
+          "grass"
+        ],
+        "*": () => [
+          sprite("ground", { frame: 0 }),
+          "grass",
+          edges(8 /* Bottom */)
+        ],
+        "-": () => [
+          sprite("ground", { frame: 1 }),
+          "grass"
+        ],
+        "+": () => [
+          sprite("ground", { frame: 1 }),
+          "grass",
+          edges(12 /* RightBottom */)
+        ],
+        ">": () => [
+          sprite("ground", { frame: 2 }),
+          "grass"
+        ],
+        "|": () => [
+          sprite("ground", { frame: 10 }),
+          "grass"
+        ],
+        "!": () => [
+          sprite("ground", { frame: 10 }),
+          "grass",
+          edges(10 /* Vertical */)
+        ],
+        "#": () => [
+          sprite("ground", { frame: 11 }),
+          "grass"
+        ],
+        "n": () => [
+          sprite("ground", { frame: 11 }),
+          "grass",
+          edges(14 /* RightVertical */)
+        ],
+        "i": () => [
+          sprite("ground", { frame: 12 }),
+          "grass"
+        ],
+        "l": () => [
+          sprite("ground", { frame: 20 }),
+          "grass"
+        ],
+        "=": () => [
+          sprite("ground", { frame: 21 }),
+          "grass"
+        ],
+        "j": () => [
+          sprite("ground", { frame: 22 }),
+          "grass"
+        ],
+        "x": () => [
+          sprite("ground", { frame: 31 }),
+          "grass"
+        ],
+        "b": () => [
+          sprite("ground", { frame: 32 }),
+          "grass"
+        ],
+        "e": () => [
+          sprite("elevation", { frame: 0 }),
+          "rock",
+          edges(12 /* RightBottom */)
+        ],
+        "p": () => [
+          sprite("elevation", { frame: 1 }),
+          "rock",
+          edges(13 /* HorizontalBottom */)
+        ],
+        "w": () => [
+          sprite("elevation", { frame: 2 }),
+          "rock",
+          edges(9 /* LeftBottom */)
+        ],
+        "a": () => [
+          sprite("elevation", { frame: 4 }),
+          "rock"
+        ],
+        "s": () => [
+          sprite("elevation", { frame: 5 }),
+          "rock"
+        ],
+        "d": () => [
+          sprite("elevation", { frame: 6 }),
+          "rock"
+        ],
+        "y": () => [
+          sprite("elevation", { frame: 8 }),
+          "rock",
+          edges(6 /* RightTop */)
+        ],
+        "u": () => [
+          sprite("elevation", { frame: 9 }),
+          "rock"
+        ],
+        "f": () => [
+          sprite("elevation", { frame: 10 }),
+          "rock",
+          edges(3 /* LeftTop */)
+        ],
+        "g": () => [
+          sprite("elevation", { frame: 12 }),
+          "rock",
+          obstacle()
+        ],
+        "h": () => [
+          sprite("elevation", { frame: 13 }),
+          "rock",
+          obstacle()
+        ],
+        "k": () => [
+          sprite("elevation", { frame: 14 }),
+          "rock",
+          obstacle()
+        ],
+        "^": () => [
+          sprite("elevation", { frame: 31 }),
+          "rock"
+        ],
+        "o": () => [
+          pos(32, 32),
+          sprite("pawn_blue", { anim: "Idle" }),
+          anchor(vec2(0, 0.75)),
+          z(1),
+          agent({ speed: 64, diagonals: true }),
+          autozsync(),
+          "pawn"
+        ],
+        "@": () => [
+          pos(0, 0),
+          sprite("sheep", { anim: "Idle" }),
+          anchor(vec2(0, 0.75)),
+          z(1),
+          agent({ speed: 16, diagonals: true }),
+          autozsync(),
+          "sheep"
+        ],
+        "S": () => [
+          pos(32, 48),
+          sprite("shrub"),
+          anchor(vec2(0, 0.5)),
+          z(1),
+          "shrub",
+          zsync(),
+          cost(10)
+        ],
+        "T": () => [
+          pos(32, 32),
+          sprite("tree", { anim: "Idle" }),
+          anchor("bot"),
+          z(1),
+          "tree",
+          zsync(),
+          cost(10)
+        ],
+        "B": () => [
+          sprite("bridge", { frame: 0 }),
+          z(1),
+          "bridge",
+          zsync()
+        ],
+        "H": () => [
+          sprite("house_blue", { frame: 0 }),
+          anchor(vec2(-1, 0.15)),
+          z(1),
+          "house",
+          zsync(),
+          obstacle()
+        ],
+        "W": () => [
+          sprite("tower_blue", { frame: 0 }),
+          anchor(vec2(-1, 0.25)),
+          z(1),
+          "tower",
+          zsync(),
+          obstacle()
+        ],
+        "C": () => [
+          sprite("castle_blue", { frame: 0 }),
+          anchor(vec2(-1, 0.35)),
+          z(1),
+          "castle",
+          zsync(),
+          obstacle()
+        ],
+        "O": () => [
+          obstacle()
+        ]
+      }
+    });
+    let path;
+    const pawn = level.spawn("o", vec2(1, 1));
+    level.spawn("S", vec2(4, 2));
+    level.spawn("S", vec2(5, 2));
+    level.spawn("S", vec2(6, 2));
+    level.spawn("S", vec2(6, 3));
+    level.spawn("S", vec2(6, 4));
+    level.spawn("S", vec2(5, 4));
+    level.spawn("S", vec2(4, 4));
+    level.spawn("S", vec2(4, 3));
+    level.spawn("T", vec2(10, 3));
+    level.spawn("T", vec2(11, 4));
+    level.spawn("T", vec2(3, 5));
+    pawn.onNavigationStarted((pawn2) => {
+      pawn2.play("Run");
+      path = pawn2.getPath();
+      console.log("onNavigationStarted", path);
+    });
+    pawn.onNavigationNext((pawn2, waypoint) => {
+      pawn2.flipX = waypoint.x < pawn2.pos.x;
+      path = pawn2.getPath();
+      console.log("onNavigationNext", path);
+    });
+    pawn.onNavigationEnded((pawn2) => {
+      pawn2.play("Idle");
+      path = null;
+    });
+    onMousePress("left", () => {
+      const pos2 = mousePos();
+      pawn.setTarget(pos2);
+    });
+    let BuildAction;
+    ((BuildAction2) => {
+      BuildAction2[BuildAction2["Bridge"] = 0] = "Bridge";
+      BuildAction2[BuildAction2["House"] = 1] = "House";
+      BuildAction2[BuildAction2["Tower"] = 2] = "Tower";
+      BuildAction2[BuildAction2["Castle"] = 3] = "Castle";
+    })(BuildAction || (BuildAction = {}));
+    let buildAction = 0 /* Bridge */;
+    let buildAnchor = null;
+    let buildTarget = null;
+    onMousePress("right", () => {
+      const pos2 = mousePos();
+      buildAnchor = level.pos2Tile(pos2);
+    });
+    onMouseMove(() => {
+      if (buildAnchor) {
+        const pos2 = mousePos();
+        buildTarget = level.pos2Tile(pos2);
+      }
+    });
+    onMouseRelease("right", () => {
+      if (buildTarget) {
+        place(buildAction, buildAnchor, buildTarget);
+      }
+      buildAnchor = null;
+      buildTarget = null;
+    });
+    onDraw(() => {
+      if (buildAnchor) {
+        drawPlacement(buildAction, buildAnchor, buildTarget || buildAnchor);
+      }
+    });
+    function canPlaceBridge(anchorTile, length, offset) {
+      if (length < 2) {
+        return false;
+      }
+      for (let i = 1; i < length; i++) {
+        const tilePos = anchorTile.add(offset.scale(i));
+        const objects = level.getAt(tilePos);
+        if (objects.length > 1 || objects.length > 0 && !objects[0].is("water")) {
+          return false;
+        }
+      }
+      return true;
+    }
+    __name(canPlaceBridge, "canPlaceBridge");
+    function getBridgeBuildInfo(anchorTile, targetTile) {
+      const w2 = Math.abs(targetTile.x - anchorTile.x);
+      const h = Math.abs(targetTile.y - anchorTile.y);
+      let length, offset, frames;
+      if (w2 >= h) {
+        anchorTile = anchorTile.x < targetTile.x ? anchorTile : targetTile;
+        length = w2;
+        offset = vec2(1, 0);
+        frames = [0, 1, 2];
+      } else {
+        anchorTile = anchorTile.y < targetTile.y ? anchorTile : targetTile;
+        length = h;
+        offset = vec2(0, 1);
+        frames = [3, 6, 9];
+      }
+      return {
+        anchorTile,
+        length,
+        offset,
+        frames
+      };
+    }
+    __name(getBridgeBuildInfo, "getBridgeBuildInfo");
+    function drawBridgePlacement(anchorTile1, targetTile) {
+      const {
+        anchorTile,
+        length,
+        offset,
+        frames
+      } = getBridgeBuildInfo(anchorTile1, targetTile);
+      let color2 = canPlaceBridge(anchorTile, length, offset) ? WHITE : RED;
+      drawSprite({
+        sprite: "bridge",
+        pos: level.tile2Pos(anchorTile),
+        frame: frames[0],
+        color: color2,
+        opacity: 0.5
       });
-      bridge = level.spawn("B", tilePos);
-      bridge.frame = frames[1];
-    }
-    bridge = level.spawn("B", anchorTile.add(offset.scale(length)));
-    bridge.frame = frames[2];
-  }
-  __name(placeBridge, "placeBridge");
-  function canPlaceHouse(anchorTile, targetTile) {
-    for (let i = 0; i < 2; i++) {
-      const tilePos = targetTile.add(i, 0);
-      const objects = level.getAt(tilePos);
-      if (objects.length > 1 || objects.length > 0 && objects[0].is("water")) {
-        return false;
+      for (let i = 1; i < length; i++) {
+        drawSprite({
+          sprite: "bridge",
+          pos: level.tile2Pos(anchorTile.add(offset.scale(i))),
+          frame: frames[1],
+          color: color2,
+          opacity: 0.5
+        });
+      }
+      if (length > 0) {
+        drawSprite({
+          sprite: "bridge",
+          pos: level.tile2Pos(anchorTile.add(offset.scale(length))),
+          frame: frames[2],
+          color: color2,
+          opacity: 0.5
+        });
       }
     }
-    return true;
-  }
-  __name(canPlaceHouse, "canPlaceHouse");
-  function drawHousePlacement(anchorTile, targetTile) {
-    let color2 = canPlaceHouse(anchorTile, targetTile) ? WHITE : RED;
-    drawSprite({
-      sprite: "house_blue",
-      anchor: vec2(-1, 0.15),
-      pos: level.tile2Pos(targetTile),
-      color: color2,
-      opacity: 0.5
-    });
-  }
-  __name(drawHousePlacement, "drawHousePlacement");
-  function placeHouse(anchorTile, targetTile) {
-    if (!canPlaceHouse(anchorTile, targetTile)) {
-      return;
+    __name(drawBridgePlacement, "drawBridgePlacement");
+    function placeBridge(anchorTile1, targetTile) {
+      const {
+        anchorTile,
+        length,
+        offset,
+        frames
+      } = getBridgeBuildInfo(anchorTile1, targetTile);
+      if (!canPlaceBridge(anchorTile, length, offset)) {
+        return;
+      }
+      let bridge = level.spawn("B", anchorTile);
+      bridge.frame = frames[0];
+      for (let i = 1; i < length; i++) {
+        const tilePos = anchorTile.add(offset.scale(i));
+        level.getAt(tilePos).forEach((object) => {
+          if (object.isObstacle !== void 0) {
+            object.isObstacle = false;
+          }
+        });
+        level.invalidateNavigationMap();
+        bridge = level.spawn("B", tilePos);
+        bridge.frame = frames[1];
+      }
+      bridge = level.spawn("B", anchorTile.add(offset.scale(length)));
+      bridge.frame = frames[2];
     }
-    const house = level.spawn("H", targetTile);
-    const extraHouseObstacle = level.spawn("O", targetTile.add(1, 0));
-  }
-  __name(placeHouse, "placeHouse");
-  function canPlaceTower(anchorTile, targetTile) {
-    for (let i = 0; i < 2; i++) {
-      const tilePos = targetTile.add(i, 0);
-      const objects = level.getAt(tilePos);
-      if (objects.length > 1 || objects.length > 0 && objects[0].is("water")) {
-        return false;
+    __name(placeBridge, "placeBridge");
+    function canPlaceHouse(anchorTile, targetTile) {
+      for (let i = 0; i < 2; i++) {
+        const tilePos = targetTile.add(i, 0);
+        const objects = level.getAt(tilePos);
+        if (objects.length > 1 || objects.length > 0 && objects[0].is("water")) {
+          return false;
+        }
+      }
+      return true;
+    }
+    __name(canPlaceHouse, "canPlaceHouse");
+    function drawHousePlacement(anchorTile, targetTile) {
+      let color2 = canPlaceHouse(anchorTile, targetTile) ? WHITE : RED;
+      drawSprite({
+        sprite: "house_blue",
+        anchor: vec2(-1, 0.15),
+        pos: level.tile2Pos(targetTile),
+        color: color2,
+        opacity: 0.5
+      });
+    }
+    __name(drawHousePlacement, "drawHousePlacement");
+    function placeHouse(anchorTile, targetTile) {
+      if (!canPlaceHouse(anchorTile, targetTile)) {
+        return;
+      }
+      const house = level.spawn("H", targetTile);
+      const extraHouseObstacle = level.spawn("O", targetTile.add(1, 0));
+    }
+    __name(placeHouse, "placeHouse");
+    function canPlaceTower(anchorTile, targetTile) {
+      for (let i = 0; i < 2; i++) {
+        const tilePos = targetTile.add(i, 0);
+        const objects = level.getAt(tilePos);
+        if (objects.length > 1 || objects.length > 0 && objects[0].is("water")) {
+          return false;
+        }
+      }
+      return true;
+    }
+    __name(canPlaceTower, "canPlaceTower");
+    function drawTowerPlacement(anchorTile, targetTile) {
+      let color2 = canPlaceTower(anchorTile, targetTile) ? WHITE : RED;
+      drawSprite({
+        sprite: "tower_blue",
+        anchor: vec2(-1, 0.25),
+        pos: level.tile2Pos(targetTile),
+        color: color2,
+        opacity: 0.5
+      });
+    }
+    __name(drawTowerPlacement, "drawTowerPlacement");
+    function placeTower(anchorTile, targetTile) {
+      if (!canPlaceTower(anchorTile, targetTile)) {
+        return;
+      }
+      const tower = level.spawn("W", targetTile);
+      const extraTowerObstacle = level.spawn("O", targetTile.add(1, 0));
+    }
+    __name(placeTower, "placeTower");
+    function canPlaceCastle(anchorTile, targetTile) {
+      for (let i = 0; i < 5; i++) {
+        const tilePos = targetTile.add(i, 0);
+        const objects = level.getAt(tilePos);
+        if (objects.length > 1 || objects.length > 0 && objects[0].is("water")) {
+          return false;
+        }
+      }
+      return true;
+    }
+    __name(canPlaceCastle, "canPlaceCastle");
+    function drawCastlePlacement(anchorTile, targetTile) {
+      let color2 = canPlaceCastle(anchorTile, targetTile) ? WHITE : RED;
+      drawSprite({
+        sprite: "castle_blue",
+        anchor: vec2(-1, 0.35),
+        pos: level.tile2Pos(targetTile),
+        color: color2,
+        opacity: 0.5
+      });
+    }
+    __name(drawCastlePlacement, "drawCastlePlacement");
+    function placeCastle(anchorTile, targetTile) {
+      if (!canPlaceCastle(anchorTile, targetTile)) {
+        return;
+      }
+      const castle = level.spawn("C", targetTile);
+      for (let i = 1; i < 5; i++) {
+        level.spawn("O", targetTile.add(i, 0));
       }
     }
-    return true;
-  }
-  __name(canPlaceTower, "canPlaceTower");
-  function drawTowerPlacement(anchorTile, targetTile) {
-    let color2 = canPlaceTower(anchorTile, targetTile) ? WHITE : RED;
-    drawSprite({
-      sprite: "tower_blue",
-      anchor: vec2(-1, 0.25),
-      pos: level.tile2Pos(targetTile),
-      color: color2,
-      opacity: 0.5
-    });
-  }
-  __name(drawTowerPlacement, "drawTowerPlacement");
-  function placeTower(anchorTile, targetTile) {
-    if (!canPlaceTower(anchorTile, targetTile)) {
-      return;
-    }
-    const tower = level.spawn("W", targetTile);
-    const extraTowerObstacle = level.spawn("O", targetTile.add(1, 0));
-  }
-  __name(placeTower, "placeTower");
-  function canPlaceCastle(anchorTile, targetTile) {
-    for (let i = 0; i < 5; i++) {
-      const tilePos = targetTile.add(i, 0);
-      const objects = level.getAt(tilePos);
-      if (objects.length > 1 || objects.length > 0 && objects[0].is("water")) {
-        return false;
+    __name(placeCastle, "placeCastle");
+    function drawPlacement(action, buildAnchor2, buildTarget2) {
+      switch (action) {
+        case 0 /* Bridge */:
+          drawBridgePlacement(buildAnchor2, buildTarget2);
+          break;
+        case 1 /* House */:
+          drawHousePlacement(buildAnchor2, buildTarget2);
+          break;
+        case 2 /* Tower */:
+          drawTowerPlacement(buildAnchor2, buildTarget2);
+          break;
+        case 3 /* Castle */:
+          drawCastlePlacement(buildAnchor2, buildTarget2);
+          break;
       }
     }
-    return true;
-  }
-  __name(canPlaceCastle, "canPlaceCastle");
-  function drawCastlePlacement(anchorTile, targetTile) {
-    let color2 = canPlaceCastle(anchorTile, targetTile) ? WHITE : RED;
-    drawSprite({
-      sprite: "castle_blue",
-      anchor: vec2(-1, 0.35),
-      pos: level.tile2Pos(targetTile),
-      color: color2,
-      opacity: 0.5
+    __name(drawPlacement, "drawPlacement");
+    function place(action, buildAnchor2, buildTarget2) {
+      switch (action) {
+        case 0 /* Bridge */:
+          placeBridge(buildAnchor2, buildTarget2);
+          break;
+        case 1 /* House */:
+          placeHouse(buildAnchor2, buildTarget2);
+          break;
+        case 2 /* Tower */:
+          placeTower(buildAnchor2, buildTarget2);
+          break;
+        case 3 /* Castle */:
+          placeCastle(buildAnchor2, buildTarget2);
+          break;
+      }
+    }
+    __name(place, "place");
+    Vec2.prototype.cross = function(other) {
+      return this.x * other.y - this.y * other.x;
+    };
+    Vec2.prototype.normalize = function() {
+      return this.scale(1 / this.len());
+    };
+    Vec2.prototype.floor = function() {
+      return vec2(Math.floor(this.x), Math.floor(this.y));
+    };
+    Vec2.prototype.toAngle = function() {
+      return Math.atan2(this.y, this.x);
+    };
+    Vec2.prototype.reflect = function(normal) {
+      return this.sub(normal.scale(2 * this.dot(normal)));
+    };
+    Vec2.prototype.project = function(on) {
+      return on.scale(on.dot(this) / on.len());
+    };
+    Vec2.prototype.reject = function(on) {
+      return this.sub(this.project(on));
+    };
+    const hud = add([
+      pos(0, height() - 64),
+      rect(width(), 64),
+      color(BLACK),
+      opacity(0.5)
+    ]);
+    const bridgeButton = hud.add([
+      pos(0, 0),
+      sprite("bridge", { frame: 0 }),
+      color(WHITE),
+      area(),
+      "build-bridge",
+      "build-button"
+    ]);
+    bridgeButton.onClick(() => {
+      buildAction = 0 /* Bridge */;
+      hud.get("build-button").forEach((button) => button.color = rgb(180, 180, 180));
+      bridgeButton.color = WHITE;
     });
-  }
-  __name(drawCastlePlacement, "drawCastlePlacement");
-  function placeCastle(anchorTile, targetTile) {
-    if (!canPlaceCastle(anchorTile, targetTile)) {
-      return;
-    }
-    const castle = level.spawn("C", targetTile);
-    for (let i = 1; i < 5; i++) {
-      level.spawn("O", targetTile.add(i, 0));
-    }
-  }
-  __name(placeCastle, "placeCastle");
-  function drawPlacement(action, buildAnchor2, buildTarget2) {
-    switch (action) {
-      case 0 /* Bridge */:
-        drawBridgePlacement(buildAnchor2, buildTarget2);
-        break;
-      case 1 /* House */:
-        drawHousePlacement(buildAnchor2, buildTarget2);
-        break;
-      case 2 /* Tower */:
-        drawTowerPlacement(buildAnchor2, buildTarget2);
-        break;
-      case 3 /* Castle */:
-        drawCastlePlacement(buildAnchor2, buildTarget2);
-        break;
-    }
-  }
-  __name(drawPlacement, "drawPlacement");
-  function place(action, buildAnchor2, buildTarget2) {
-    switch (action) {
-      case 0 /* Bridge */:
-        placeBridge(buildAnchor2, buildTarget2);
-        break;
-      case 1 /* House */:
-        placeHouse(buildAnchor2, buildTarget2);
-        break;
-      case 2 /* Tower */:
-        placeTower(buildAnchor2, buildTarget2);
-        break;
-      case 3 /* Castle */:
-        placeCastle(buildAnchor2, buildTarget2);
-        break;
-    }
-  }
-  __name(place, "place");
-  Vec2.prototype.cross = function(other) {
-    return this.x * other.y - this.y * other.x;
-  };
-  Vec2.prototype.normalize = function() {
-    return this.scale(1 / this.len());
-  };
-  Vec2.prototype.floor = function() {
-    return vec2(Math.floor(this.x), Math.floor(this.y));
-  };
-  Vec2.prototype.toAngle = function() {
-    return Math.atan2(this.y, this.x);
-  };
-  Vec2.prototype.reflect = function(normal) {
-    return this.sub(normal.scale(2 * this.dot(normal)));
-  };
-  Vec2.prototype.project = function(on) {
-    return on.scale(on.dot(this) / on.len());
-  };
-  Vec2.prototype.reject = function(on) {
-    return this.sub(this.project(on));
-  };
-  var SPEED = 320;
-  var dirs = {
-    "left": LEFT,
-    "right": RIGHT,
-    "up": UP,
-    "down": DOWN
-  };
-  for (const dir in dirs) {
-    onKeyDown(dir, () => {
-      bean.move(dirs[dir].scale(SPEED));
+    const houseButton = hud.add([
+      pos(74, -20),
+      scale(0.45),
+      sprite("house_blue", { frame: 0 }),
+      color(180, 180, 180),
+      area(),
+      "build-house",
+      "build-button"
+    ]);
+    houseButton.onClick(() => {
+      buildAction = 1 /* House */;
+      hud.get("build-button").forEach((button) => button.color = rgb(180, 180, 180));
+      houseButton.color = WHITE;
     });
-  }
-  var hud = add([
-    pos(0, height() - 64),
-    rect(width(), 64),
-    color(BLACK),
-    opacity(0.5)
-  ]);
-  var bridgeButton = hud.add([
-    pos(0, 0),
-    sprite("bridge", { frame: 0 }),
-    color(WHITE),
-    area(),
-    "build-bridge",
-    "build-button"
-  ]);
-  bridgeButton.onClick(() => {
-    buildAction = 0 /* Bridge */;
-    hud.get("build-button").forEach((button) => button.color = rgb(180, 180, 180));
-    bridgeButton.color = WHITE;
-  });
-  var houseButton = hud.add([
-    pos(74, -20),
-    scale(0.45),
-    sprite("house_blue", { frame: 0 }),
-    color(180, 180, 180),
-    area(),
-    "build-house",
-    "build-button"
-  ]);
-  houseButton.onClick(() => {
-    buildAction = 1 /* House */;
-    hud.get("build-button").forEach((button) => button.color = rgb(180, 180, 180));
-    houseButton.color = WHITE;
-  });
-  var towerButton = hud.add([
-    pos(128, -40),
-    scale(0.45),
-    sprite("tower_blue", { frame: 0 }),
-    color(180, 180, 180),
-    area(),
-    "build-tower",
-    "build-button"
-  ]);
-  towerButton.onClick(() => {
-    buildAction = 2 /* Tower */;
-    hud.get("build-button").forEach((button) => button.color = rgb(180, 180, 180));
-    towerButton.color = WHITE;
-  });
-  var castleButton = hud.add([
-    pos(192, -47),
-    scale(0.45),
-    sprite("castle_blue", { frame: 0 }),
-    color(180, 180, 180),
-    area(),
-    "build-castle",
-    "build-button"
-  ]);
-  castleButton.onClick(() => {
-    buildAction = 3 /* Castle */;
-    hud.get("build-button").forEach((button) => button.color = rgb(180, 180, 180));
-    castleButton.color = WHITE;
+    const towerButton = hud.add([
+      pos(128, -40),
+      scale(0.45),
+      sprite("tower_blue", { frame: 0 }),
+      color(180, 180, 180),
+      area(),
+      "build-tower",
+      "build-button"
+    ]);
+    towerButton.onClick(() => {
+      buildAction = 2 /* Tower */;
+      hud.get("build-button").forEach((button) => button.color = rgb(180, 180, 180));
+      towerButton.color = WHITE;
+    });
+    const castleButton = hud.add([
+      pos(192, -47),
+      scale(0.45),
+      sprite("castle_blue", { frame: 0 }),
+      color(180, 180, 180),
+      area(),
+      "build-castle",
+      "build-button"
+    ]);
+    castleButton.onClick(() => {
+      buildAction = 3 /* Castle */;
+      hud.get("build-button").forEach((button) => button.color = rgb(180, 180, 180));
+      castleButton.color = WHITE;
+    });
   });
 })();
 //# sourceMappingURL=game.js.map

@@ -24,3 +24,13 @@ syntax = "javascript"
 
 [languages.javascript.languageServer]
 start = [ "typescript-language-server", "--stdio" ]
+
+[agent]
+expertMode = true
+
+[[ports]]
+localPort = 8000
+externalPort = 80
+
+[deployment]
+deploymentTarget = "cloudrun"
